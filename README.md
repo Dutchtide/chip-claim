@@ -59,6 +59,15 @@ What the page can do there is the one thing that registry allows: the account th
 
 It applies to **every chip in the group at once**, immediately, with no lock-in. To undo it, set the old address again. It costs about 33,000 gas on Optimism (far below one cent at the price read on 5 Nov 2026), and the wallet needs a little ETH **on Optimism** to pay it.
 
+## Starting it on Windows without typing commands
+
+Double-click one of these two files in this folder:
+
+- **Start Chip claim.bat** opens the real page.
+- **Start Chip claim (practice).bat** opens practice mode.
+
+A black window appears and your browser opens the page. Keep the black window open while you use the page; closing it stops the page. The page only needs this while it lives on your own computer. Once it is hosted online there is nothing to start.
+
 ## Try it without a chip (practice mode)
 
 You need [Node.js](https://nodejs.org) (version 20 or newer) installed. Then, in this folder:
