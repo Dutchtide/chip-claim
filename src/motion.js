@@ -6,13 +6,15 @@
 //      when it has been read they flash. While the page waits for the wallet,
 //      rings travel through them.
 //      With a mouse, each flower leans toward the cursor and the dots under
-//      it swell.
+//      it swell. A click sends a ring of dots outward, through tiles and flowers.
 //   4. The flower's tiny edge dots also appear around the cursor in every tile.
 //   2. The three header lines are typed out, letter by letter.
 //   3. A step's number flickers through digits when the step becomes yours.
 //
 // People who have asked their device for less motion get still flowers and
 // plain text.
+
+import { MARK } from "./mark.js";
 
 const calm = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -41,6 +43,79 @@ if (!calm && window.matchMedia?.("(hover: hover) and (pointer: fine)").matches) 
   );
   document.documentElement.addEventListener("pointerleave", () => (pointer.active = false));
 }
+
+// The maker's mark, as dots: how full each cell of the main flower's grid is.
+// Filled in the first time it is asked for; shown while `markShow.from` is recent.
+const markShow = { cells: null, from: -Infinity };
+const MARK_IN_MS = 700;
+const MARK_HOLD_MS = 4600;
+
+function markCells(grid) {
+  // Draw the mark small, on a hidden canvas, then read how much ink lands in each cell.
+  const scale = 8;
+  const side = grid * scale;
+  const canvas = document.createElement("canvas");
+  canvas.width = side;
+  canvas.height = side;
+  const ctx = canvas.getContext("2d");
+  const fit = (side * 0.94) / MARK.width;
+  ctx.translate((side - MARK.width * fit) / 2, (side - MARK.height * fit) / 2);
+  ctx.scale(fit, fit);
+  ctx.lineWidth = MARK.stroke * 1.25; // a touch heavier, so thin strokes survive the coarse grid
+  for (const path of MARK.paths) {
+    ctx.lineJoin = path.join;
+    ctx.stroke(new Path2D(path.d));
+  }
+  const pixels = ctx.getImageData(0, 0, side, side).data;
+  const cells = new Float32Array(grid * grid);
+  for (let y = 0; y < grid; y++) {
+    for (let x = 0; x < grid; x++) {
+      let ink = 0;
+      for (let py = 0; py < scale; py++) {
+        for (let px = 0; px < scale; px++) ink += pixels[((y * scale + py) * side + x * scale + px) * 4 + 3];
+      }
+      cells[y * grid + x] = Math.min(1, (ink / (scale * scale * 255)) * 1.6);
+    }
+  }
+  return cells;
+}
+
+// How much of the mark shows right now: 0 (flower) to 1 (mark).
+function markAmount(now) {
+  const age = now - markShow.from;
+  if (age < 0 || age > MARK_IN_MS * 2 + MARK_HOLD_MS) return 0;
+  if (age < MARK_IN_MS) return age / MARK_IN_MS;
+  if (age < MARK_IN_MS + MARK_HOLD_MS) return 1;
+  return 1 - (age - MARK_IN_MS - MARK_HOLD_MS) / MARK_IN_MS;
+}
+
+// A click or tap sends one ring of dots outward from where it landed. The rings
+// are shared: the tiles draw them, and so does every flower they pass through.
+const pulses = []; // { x, y, born }
+const PULSE_MS = 650;
+const PULSE_REACH = 2.4; // how far a ring travels, as a multiple of the cursor's reach
+
+// How far from the cursor dots appear, in CSS pixels: taken from the main flower.
+function reachInPixels() {
+  const box = document.getElementById("flower")?.getBoundingClientRect();
+  return box?.width ? TOUCH_REACH * (box.width / 2) : 40;
+}
+
+// The rings still travelling right now, in page pixels.
+function liveRings(now) {
+  while (pulses.length && now - pulses[0].born > PULSE_MS) pulses.shift();
+  if (!pulses.length) return [];
+  const reach = reachInPixels();
+  return pulses.map((pulse) => {
+    const age = (now - pulse.born) / PULSE_MS; // 0 → 1
+    const eased = 1 - Math.pow(1 - age, 2);
+    return { x: pulse.x, y: pulse.y, extent: reach * PULSE_REACH, ring: eased * reach * PULSE_REACH, band: reach * 0.45, fade: 1 - age };
+  });
+}
+
+// How strongly the rings light a point `distance(ring)` away; shared by tiles and flowers.
+const RING_DOT = 0.75;
+const ringGlow = (distance, ring) => Math.max(0, 1 - Math.abs(distance - ring.ring) / ring.band) * RING_DOT * ring.fade;
 
 /**
  * Draw a flower on `canvas` with `grid` dots per side.
@@ -75,6 +150,7 @@ function startFlower(canvas, grid, tile = null) {
   // how far the flower currently leans toward it (eased, so it follows softly).
   const cursor = { x: 0, y: 0, near: false };
   const lean = { x: 0, y: 0 };
+  let rings = []; // rings passing by, measured from this flower's middle in half-widths
 
   function feelCursor() {
     let targetX = 0;
@@ -95,14 +171,40 @@ function startFlower(canvas, grid, tile = null) {
     }
     lean.x += (targetX - lean.x) * 0.14;
     lean.y += (targetY - lean.y) * 0.14;
+
+    rings = [];
+    if (pulses.length) {
+      const box = canvas.getBoundingClientRect();
+      const half = box.width / 2;
+      if (half) {
+        rings = liveRings(performance.now()).map((ring) => ({
+          x: (ring.x - (box.left + half)) / half,
+          y: (ring.y - (box.top + box.height / 2)) / half,
+          ring: ring.ring / half,
+          band: ring.band / half,
+          fade: ring.fade,
+        }));
+      }
+    }
   }
 
-  // How big the dot at grid position (x, y) is, from 0 to 1.
+  // The dot at (x, y): the flower's, or for a few seconds the maker's mark.
   function dot(x, y, seconds, state) {
+    const flower = flowerDot(x, y, seconds, state);
+    if (!(state.mark > 0) || !markShow.cells) return flower;
+    const ink = markShow.cells[y * grid + x];
+    return flower * (1 - state.mark) + (ink > 0.08 ? 0.25 + 0.75 * ink : 0) * state.mark;
+  }
+
+  // How big the flower's dot at grid position (x, y) is, from 0 to 1.
+  function flowerDot(x, y, seconds, state) {
     const rawX = (x - middle) / middle;
     const rawY = (y - middle) / middle;
     // Dots right under the cursor swell, inside the flower and just around it.
     const touch = cursor.near ? Math.max(0, 1 - Math.hypot(rawX - cursor.x, rawY - cursor.y) / TOUCH_REACH) : 0;
+    // A ring from a click passes through: the dots on it swell as it goes by.
+    let ripple = 0;
+    for (const ring of rings) ripple = Math.max(ripple, ringGlow(Math.hypot(rawX - ring.x, rawY - ring.y), ring));
     const dx = rawX - lean.x;
     const dy = rawY - lean.y;
     const distance = Math.hypot(dx, dy);
@@ -118,7 +220,8 @@ function startFlower(canvas, grid, tile = null) {
     const petal = 0.5 + 0.5 * Math.cos(PETALS * (angle + turn));
     const inner = 0.5 + 0.5 * Math.cos(PETALS * (angle - turn * 2) + Math.PI);
     const edge = eased * (0.5 + 0.42 * Math.pow(petal, 0.7)) + breathe;
-    if (distance > edge && !(state.burst > 0)) return touch * EDGE_DOT * eased;
+    // Outside the petals: the same tiny dots the tiles draw, for the cursor and for rings.
+    if (distance > edge && !(state.burst > 0)) return Math.max(touch * EDGE_DOT * eased, ripple);
 
     // Inside: brighter toward petal tips and the heart, with a second ring of petals.
     const depth = distance / Math.max(edge, 0.001);
@@ -141,7 +244,9 @@ function startFlower(canvas, grid, tile = null) {
       const wave = Math.max(0, 1 - Math.abs(distance - (1 - state.burst) * 1.1) / 0.3);
       value = Math.max(value, wave) + (distance <= edge ? state.burst * 0.25 : 0);
     }
-    return Math.max(0, Math.min(1, value + touch * 0.55));
+    value = Math.max(0, Math.min(1, value + touch * 0.55 + ripple));
+    if (distance > edge) return value;
+    return tile ? 0.42 + 0.58 * value : value; // the small flowers need heavier dots to read at their size
   }
 
   function draw(now) {
@@ -156,6 +261,7 @@ function startFlower(canvas, grid, tile = null) {
       working: !calm && body.contains("working"),
       scanning,
       burst: burstUntil > seconds ? (burstUntil - seconds) / BURST_SECONDS : 0,
+      mark: tile || grid !== MAIN_GRID ? 0 : markAmount(now), // only the main flower signs
     };
 
     const cell = size / grid;
@@ -163,9 +269,8 @@ function startFlower(canvas, grid, tile = null) {
     ctx.fillStyle = ink;
     for (let y = 0; y < grid; y++) {
       for (let x = 0; x < grid; x++) {
-        let value = dot(x, y, seconds, state);
+        const value = dot(x, y, seconds, state);
         if (value < 0.06) continue;
-        if (tile) value = 0.42 + 0.58 * value; // the small flowers need heavier dots to read at their size
         // Square pixels, snapped to whole device pixels so they stay crisp.
         const side = Math.max(1, Math.round(cell * DOT_FILL * value));
         ctx.fillRect(Math.round(x * cell + (cell - side) / 2), Math.round(y * cell + (cell - side) / 2), side, side);
@@ -279,10 +384,6 @@ function dotsAroundCursor() {
   const main = document.getElementById("flower");
   const layers = new Map(); // tile -> its canvas
   let queued = false;
-  // A click or tap sends one ring of dots outward from where it landed.
-  const pulses = []; // { x, y, born }
-  const PULSE_MS = 650;
-  const PULSE_REACH = 2.4; // how far the ring travels, as a multiple of the cursor's reach
 
   function layerFor(tile) {
     let canvas = layers.get(tile);
@@ -308,13 +409,7 @@ function dotsAroundCursor() {
     const originY = hasFlower ? flowerBox.top : 0;
 
     // Everything that lights dots this frame: the cursor, and any rings still travelling.
-    const now = performance.now();
-    while (pulses.length && now - pulses[0].born > PULSE_MS) pulses.shift();
-    const sources = pulses.map((pulse) => {
-      const age = (now - pulse.born) / PULSE_MS; // 0 → 1
-      const eased = 1 - Math.pow(1 - age, 2);
-      return { x: pulse.x, y: pulse.y, extent: reach * PULSE_REACH, ring: eased * reach * PULSE_REACH, fade: 1 - age };
-    });
+    const sources = liveRings(performance.now());
     if (pointer.active) sources.push({ x: pointer.x, y: pointer.y, extent: reach, ring: null, fade: 1 });
 
     for (const tile of document.querySelectorAll(".tile")) {
@@ -375,7 +470,7 @@ function dotsAroundCursor() {
               value = Math.max(0, 1 - distance / reach) * EDGE_DOT;
             } else {
               // A ring: a band of dots at the ring's radius, a little bigger than the cursor's, fading as it goes.
-              value = Math.max(0, 1 - Math.abs(distance - source.ring) / (reach * 0.45)) * 0.75 * source.fade;
+              value = ringGlow(distance, source);
             }
             if (value < 0.06) continue;
             const cell = pitch * ratio;
@@ -411,7 +506,8 @@ function dotsAroundCursor() {
 
 /* ---------- 5. a quiet credit ---------- */
 
-// Click the big flower five times in a row and it signs its maker's name.
+// Click the big flower five times in a row and it signs: for a few seconds the
+// flower turns into its maker's mark, and the name is typed under the header.
 const MAKER = "Dutchtide";
 
 function quietCredit() {
@@ -433,6 +529,8 @@ function quietCredit() {
       if (clicks.length < 5) return;
       clicks = [];
       showing = true;
+      markShow.cells ??= markCells(MAIN_GRID);
+      markShow.from = performance.now() + 250; // just after the flash
 
       // The flowers flash, the way they do when a chip has been read.
       const body = document.body.classList;

@@ -202,6 +202,7 @@ index.html          the page
 src/app.js          buttons and text
 src/ers.js          the registry rules: look up, claim, choose address
 src/chip.js         talking to the chip through ARX's library
+src/mark.js         the maker's mark (not MIT, see Licence)
 src/motion.js       the small pixel animations (dot flower, typed lines); the page works the same without them
 src/networks.js     registry addresses and where each came from
 src/abi.js          the registry functions this tool calls
@@ -213,4 +214,6 @@ scripts/            build check, local server, practice mode
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE). The typefaces in `vendor/fonts/` are under the SIL Open Font License. `vendor/libhalo.js` is ARX's, also MIT; its notices are in `vendor/libhalo.js.LICENSE.txt`.
+MIT. See [LICENSE](LICENSE). The typefaces in `vendor/fonts/` are under the SIL Open Font License.
+
+One exception: the Dutchtide mark in `src/mark.js` is not under the MIT licence. It belongs to Dutchtide, all rights reserved, and is included only as a small signature. Please do not reuse it. `vendor/libhalo.js` is ARX's, also MIT; its notices are in `vendor/libhalo.js.LICENSE.txt`.

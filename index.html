@@ -52,7 +52,8 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html { -webkit-text-size-adjust: 100%; background: var(--base); }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #f0ede4; }
-  [data-theme="dark"] body::before { background: linear-gradient(180deg, #2c2568 0%, #5a3490 100%); }
+  /* Dusk: deep violet above, a soft orange glow along the bottom of the window. */
+  [data-theme="dark"] body::before { background: linear-gradient(180deg, #2c2568 0%, #4a2f86 48%, #6b3b8c 72%, #a5567c 90%, #d98556 100%); }
   body {
     color: var(--text); font: 400 15px/1.6 var(--mono); overflow-x: hidden;
     padding: max(var(--gap), env(safe-area-inset-top)) var(--gap) max(40px, env(safe-area-inset-bottom));
