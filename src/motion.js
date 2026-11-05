@@ -8,6 +8,7 @@
 //      With a mouse, each flower leans toward the cursor and the dots under
 //      it swell. A click sends a ring of dots outward, through tiles and flowers.
 //   4. The flower's tiny edge dots also appear around the cursor in every tile.
+//   6. In dark mode, a few pixel stars sit in the sky behind everything.
 //   2. The three header lines are typed out, letter by letter.
 //   3. A step's number flickers through digits when the step becomes yours.
 //
@@ -89,16 +90,20 @@ function markAmount(now) {
   return 1 - (age - MARK_IN_MS - MARK_HOLD_MS) / MARK_IN_MS;
 }
 
-// A click or tap is a drop in a pond: a few rings spread from where it landed,
-// one after the other, each fainter than the last, slowing and fading as they
-// widen. The rings are shared: the tiles draw them, every flower they cross
-// shows them, and the flowers bob as a ring passes under them.
-const pulses = []; // { x, y, born }
-const RINGS_PER_DROP = 3;
-const RING_GAP_MS = 260; // time between one ring and the next
-const RING_MS = 1700; // how long one ring lives
+// A click or tap is a drop in a pond: two slow rings spread from where it
+// landed, the second fainter, slowing and fading as they widen. Each box is its
+// own pond: the rings stay inside the box they started in, and when one reaches
+// a wall a fainter echo comes back off it. The box's flower shows the rings and
+// bobs as they pass under it.
+const pulses = []; // { tile, x, y (inside the tile, in pixels), born }
+const RINGS_PER_DROP = 2;
+const RING_GAP_MS = 620; // time between one ring and the next
+const RING_MS = 2900; // how long one ring lives
 const PULSE_MS = RING_MS + RING_GAP_MS * (RINGS_PER_DROP - 1);
 const PULSE_REACH = 5.2; // how far a ring travels, as a multiple of the cursor's reach
+const ECHO = 0.42; // how strong a ring is after bouncing off a wall
+const DROP_REST_MS = 450; // quick repeat clicks do not pile drop on drop
+const MAX_DROPS = 3;
 
 // How far from the cursor dots appear, in CSS pixels: taken from the main flower.
 function reachInPixels() {
@@ -106,32 +111,56 @@ function reachInPixels() {
   return box?.width ? TOUCH_REACH * (box.width / 2) : 40;
 }
 
-// The rings still travelling right now, in page pixels.
-function liveRings(now) {
+function dropAt(x, y) {
+  const tile = document.elementFromPoint(x, y)?.closest?.(".tile");
+  if (!tile) return false; // between the boxes there is no water
+  const now = performance.now();
+  if (pulses.length && now - pulses[pulses.length - 1].born < DROP_REST_MS) return false;
+  const box = tile.getBoundingClientRect();
+  pulses.push({ tile, x: x - box.left, y: y - box.top, born: now });
+  if (pulses.length > MAX_DROPS) pulses.shift();
+  return true;
+}
+
+// The rings travelling through `tile` right now, in page pixels: each drop's
+// own rings, plus their echoes off the four walls. An echo is the same ring
+// seen in a mirror: it seems to come from a point as far behind the wall as
+// the drop is in front of it.
+function liveRings(now, tile, box) {
   while (pulses.length && now - pulses[0].born > PULSE_MS) pulses.shift();
-  if (!pulses.length) return [];
+  if (!pulses.length || !tile || !box?.width) return [];
   const reach = reachInPixels();
   const rings = [];
   for (const pulse of pulses) {
+    if (pulse.tile !== tile) continue;
+    const origins = [
+      { x: pulse.x, y: pulse.y, strength: 1 },
+      { x: -pulse.x, y: pulse.y, strength: ECHO }, // left wall
+      { x: 2 * box.width - pulse.x, y: pulse.y, strength: ECHO }, // right wall
+      { x: pulse.x, y: -pulse.y, strength: ECHO }, // top wall
+      { x: pulse.x, y: 2 * box.height - pulse.y, strength: ECHO }, // bottom wall
+    ];
     for (let k = 0; k < RINGS_PER_DROP; k++) {
       const age = (now - pulse.born - k * RING_GAP_MS) / RING_MS; // 0 → 1
       if (age <= 0 || age >= 1) continue;
-      const eased = 1 - Math.pow(1 - age, 2.2); // fast at first, then slowing, like water
-      rings.push({
-        x: pulse.x,
-        y: pulse.y,
-        extent: reach * PULSE_REACH,
-        ring: eased * reach * PULSE_REACH,
-        band: reach * (0.3 + 0.25 * age), // the ring broadens as it travels
-        fade: Math.pow(1 - age, 1.4) * Math.pow(0.62, k), // later rings are fainter
-      });
+      const eased = 1 - Math.pow(1 - age, 2.2); // quicker at first, then slowing, like water
+      for (const origin of origins) {
+        rings.push({
+          x: box.left + origin.x,
+          y: box.top + origin.y,
+          extent: reach * PULSE_REACH,
+          ring: eased * reach * PULSE_REACH,
+          band: reach * (0.22 + 0.2 * age), // the ring broadens as it travels
+          fade: Math.pow(1 - age, 1.4) * Math.pow(0.55, k) * origin.strength,
+        });
+      }
     }
   }
   return rings;
 }
 
 // How strongly the rings light a point `distance(ring)` away; shared by tiles and flowers.
-const RING_DOT = 0.75;
+const RING_DOT = 0.6;
 const BOB = 0.22; // how far a flower is pushed by a passing ring, in half-widths
 const ringGlow = (distance, ring) => Math.max(0, 1 - Math.abs(distance - ring.ring) / ring.band) * RING_DOT * ring.fade;
 
@@ -153,6 +182,7 @@ function startFlower(canvas, grid, tile = null) {
   let burstUntil = 0;
 
   const isLive = () => !tile || (tile.classList.contains("live") && !tile.hidden);
+  const pond = canvas.closest(".tile"); // the box whose rings this flower feels
 
   function measure() {
     const box = canvas.getBoundingClientRect();
@@ -192,7 +222,7 @@ function startFlower(canvas, grid, tile = null) {
       const box = canvas.getBoundingClientRect();
       const half = box.width / 2;
       if (half) {
-        rings = liveRings(performance.now()).map((ring) => ({
+        rings = liveRings(performance.now(), pond, pond?.getBoundingClientRect()).map((ring) => ({
           x: (ring.x - (box.left + half)) / half,
           y: (ring.y - (box.top + box.height / 2)) / half,
           ring: ring.ring / half,
@@ -433,11 +463,12 @@ function dotsAroundCursor() {
     const originY = hasFlower ? flowerBox.top : 0;
 
     // Everything that lights dots this frame: the cursor, and any rings still travelling.
-    const sources = liveRings(performance.now());
-    if (pointer.active) sources.push({ x: pointer.x, y: pointer.y, extent: reach, ring: null, fade: 1 });
+    const now = performance.now();
 
     for (const tile of document.querySelectorAll(".tile")) {
       const box = tile.getBoundingClientRect();
+      const sources = liveRings(now, tile, box);
+      if (pointer.active) sources.push({ x: pointer.x, y: pointer.y, extent: reach, ring: null, fade: 1 });
       const lit = sources.filter(
         (source) =>
           box.width > 0 &&
@@ -516,9 +547,7 @@ function dotsAroundCursor() {
   window.addEventListener(
     "pointerdown",
     (event) => {
-      pulses.push({ x: event.clientX, y: event.clientY, born: performance.now() });
-      if (pulses.length > 6) pulses.shift();
-      ask();
+      if (dropAt(event.clientX, event.clientY)) ask();
     },
     { passive: true }
   );
@@ -587,7 +616,64 @@ function quietCredit() {
   );
 }
 
+/* ---------- 6. a few pixel stars in the night sky ---------- */
+
+// Dark mode only: a sparse scatter of tiny square stars behind everything,
+// thinning out toward the glow at the bottom. A handful twinkle, slowly.
+function nightSky() {
+  const canvas = document.createElement("canvas");
+  canvas.id = "stars";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const STAR_COUNT = 46;
+
+  // The same sky every visit: a small fixed-seed random number maker.
+  let seed = 20261105;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) % 4294967296;
+    return seed / 4294967296;
+  };
+  const stars = Array.from({ length: STAR_COUNT }, () => ({
+    x: random(),
+    y: Math.pow(random(), 1.7) * 0.78, // more of them high up, none in the orange
+    size: random() < 0.18 ? 3 : random() < 0.5 ? 2 : 1,
+    glow: 0.35 + random() * 0.5,
+    twinkles: random() < 0.3,
+    pace: 0.25 + random() * 0.5,
+    phase: random() * 6.28,
+  }));
+
+  function draw(seconds) {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const width = Math.round(window.innerWidth * ratio);
+    const height = Math.round(window.innerHeight * ratio);
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+    }
+    ctx.clearRect(0, 0, width, height);
+    if (document.documentElement.getAttribute("data-theme") !== "dark") return;
+    ctx.fillStyle = "#f0ede4";
+    for (const star of stars) {
+      const twinkle = star.twinkles && !calm ? 0.55 + 0.45 * Math.sin(seconds * star.pace + star.phase) : 1;
+      ctx.globalAlpha = star.glow * twinkle;
+      const side = Math.round(star.size * ratio);
+      ctx.fillRect(Math.round(star.x * width), Math.round(star.y * height), side, side);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  const redraw = () => draw(performance.now() / 1000);
+  redraw();
+  window.addEventListener("resize", redraw, { passive: true });
+  new MutationObserver(redraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (!calm) setInterval(() => !document.hidden && redraw(), 260); // a slow twinkle needs few frames
+}
+
 /* ---------- start ---------- */
+
+nightSky();
 
 quietCredit();
 console.info(`Chip claim. Made by ${MAKER}.`);
