@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Chip claim</title>
 <link rel="icon" href="data:,">
-<meta name="description" content="Claim the chip in your hands and choose the web address it opens.">
+<meta name="description" content="See which web page an ARX HaLo NFC chip opens when tapped, take ownership of the chip, and change that web page.">
 <script>
   // Light or dark: your last choice on this device, otherwise what the device prefers.
   (function () {
@@ -95,7 +95,8 @@
   #flower { position: absolute; right: var(--pad); bottom: var(--pad); width: min(46%, 190px); aspect-ratio: 1; color: var(--text); image-rendering: pixelated; pointer-events: none; }
   .cursor { display: inline-block; width: .6em; height: 1em; margin-left: 2px; vertical-align: -2px; background: currentColor; animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
-  header .lines { max-width: 52%; }
+  header .lines, header .purpose { max-width: 56%; }
+  header .purpose { font-size: 14px; margin-bottom: 18px; }
 
   p { margin: 0 0 12px; color: var(--t-mid); max-width: 46ch; }
   .small { font-size: 13px; color: var(--t-dim); }
@@ -178,6 +179,11 @@
   details[open] summary::before { content: "–"; }
   [hidden] { display: none !important; }
   footer.tile { background: transparent; min-height: 0; }
+  @media (max-width: 859px) {
+    header .purpose { max-width: none; }
+    header .lines { max-width: 58%; min-height: 128px; }
+    #flower { width: 118px; }
+  }
   @media (max-width: 859px) { :root { --pad: 22px; } section.tile { min-height: 0; } #record { margin-top: 28px; } }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -193,71 +199,73 @@
     </div>
     <canvas id="flower" aria-hidden="true"></canvas>
     <div class="body">
+      <p class="purpose">When someone taps an ARX HaLo chip with a phone, it opens a web page: the chip's link. This page shows which link a chip opens, and lets the person holding the chip change it.</p>
       <ul class="lines cap">
-        <li>For the person holding the chip</li>
-        <li>Put it in your name</li>
-        <li>Choose the address it opens</li>
+        <li>See which link a chip opens</li>
+        <li>Take ownership of the chip</li>
+        <li>Change the link it opens</li>
       </ul>
     </div>
   </header>
 
   <section class="tile" id="s-network">
     <div class="head"><span class="num">00</span></div>
-    <h2>Network</h2>
+    <h2>Registry</h2>
     <div class="body">
-      <select id="network" aria-label="Network"></select>
+      <select id="network" aria-label="Registry"></select>
       <p class="small gap" id="network-note"></p>
     </div>
   </section>
 
-  <div id="practice" class="note wide" role="note">Practice mode. The registry, the chip and the account here are pretend and live only on this computer. Nothing is real and nothing costs money.</div>
+  <div id="practice" class="note wide" role="note">Practice mode. The registry, the chip and the wallet here are pretend and exist only on this computer. Nothing is real and nothing costs money.</div>
   <div id="bar" role="status" aria-live="polite"></div>
 
   <section class="tile wide live" id="s-scan">
     <div class="head"><span class="num">01</span><canvas class="live-flower" aria-hidden="true"></canvas></div>
-    <h2>Scan the chip</h2>
+    <h2>Read the chip</h2>
     <div class="body split">
       <div>
-        <p>On a phone: hold the chip against the back, near the top, when asked. With a reader on a computer: lay the chip on the reader.</p>
-        <button id="scan">Scan with this phone</button>
-        <button id="reader" class="plain">Use the NFC reader on this computer</button>
+        <p>Reading shows which link the chip opens and who controls it. It is free and changes nothing.</p>
+        <p class="small">On a phone: hold the chip against the back, near the top, when asked. With a USB reader: lay the chip on it.</p>
+        <button id="scan">Read with this phone</button>
+        <button id="reader" class="plain">Read with a USB reader on this computer</button>
         <div id="reader-help" class="note" hidden>
-          <span>The reader's helper program wants your OK for this page. </span><a id="reader-consent" target="_blank" rel="noopener noreferrer">Open the helper and allow it</a><span>, then press the button again.</span>
+          <span>The reader's helper program, HaLo Bridge, needs your permission for this page. </span><a id="reader-consent" target="_blank" rel="noopener noreferrer">Open it and allow this page</a><span>, then press the button again.</span>
         </div>
-        <button id="pair" class="plain">Use my phone as the scanner</button>
+        <button id="pair" class="plain">Read with my phone as the scanner</button>
         <div id="pairing" hidden>
-          <p class="gap">Point your phone's camera at this square and open the link. Keep that page open on the phone.</p>
+          <p class="gap">Point your phone's camera at this square and open the page it shows. Keep that page open, then tap the chip on the phone.</p>
           <img id="pair-qr" alt="QR code that connects your phone as the scanner">
-          <p class="small">The taps travel through a relay run by ARX, the chip's maker.</p>
+          <p class="small">The reading travels through a relay run by ARX, the chip's maker.</p>
         </div>
         <details id="group-box">
-          <summary>No chip at hand: manage my own group of chips</summary>
-          <p class="small">For chips in ARX's older registry. Connect the wallet that controls the group and change the address all of them open. No scan needed.</p>
-          <button id="group" class="plain gap">Connect that wallet</button>
+          <summary>No chip at hand: change the link for my group of chips</summary>
+          <p class="small">In ARX's older registry, chips are grouped and each group shares one link. If your wallet controls a group, connect it here to change that link. No chip needed.</p>
+          <button id="group" class="plain gap">Connect the group's wallet</button>
         </details>
         <details style="margin-top:0">
           <summary>Look a chip up by its id</summary>
           <label for="manual-id">Chip id (starts with 0x)</label>
           <input id="manual-id" type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="0x…">
           <button id="lookup" class="plain gap">Look up</button>
-          <p class="small gap">Looking is free and changes nothing. Claiming or changing still needs the chip itself.</p>
+          <p class="small gap">A lookup is free and changes nothing. To take ownership or change the link you need the chip itself.</p>
         </details>
       </div>
       <div id="record">
         <div id="chip-card" hidden>
           <dl>
             <div><dt>Chip id</dt><dd class="mono" id="c-id"></dd></div>
-            <div><dt>Listed in</dt><dd id="c-registry"></dd></div>
-            <div><dt>Owner in the registry</dt><dd id="c-owner"></dd></div>
-            <div><dt>Opens this address when tapped</dt><dd id="c-forward"></dd></div>
-            <div><dt>Who can change that address</dt><dd id="c-control"></dd></div>
-            <div><dt>Lock-in</dt><dd id="c-lock"></dd></div>
+            <div><dt>Registered in</dt><dd id="c-registry"></dd></div>
+            <div><dt>Owner</dt><dd id="c-owner"></dd></div>
+            <div><dt>Opens this link when tapped</dt><dd id="c-forward"></dd></div>
+            <div><dt>Who can change the link</dt><dd id="c-control"></dd></div>
+            <div><dt>Locked</dt><dd id="c-lock"></dd></div>
           </dl>
         </div>
         <div id="chip-missing" class="note" hidden></div>
         <div class="record-tools" id="record-tools" hidden>
-          <button id="refresh" class="chip" type="button">Read again</button>
-          <button id="copy-link" class="chip" type="button">Copy a link to this chip</button>
+          <button id="refresh" class="chip" type="button">Check again</button>
+          <button id="copy-link" class="chip" type="button">Share this record</button>
         </div>
       </div>
     </div>
@@ -271,7 +279,7 @@
       <div class="record-tools">
         <button id="list-copy" class="chip" type="button">Copy the list</button>
       </div>
-      <p class="small gap">Every chip you scan here is added and numbered. Give each a name you will recognise; scan a chip again and its row lights up. The list is kept only in this browser.</p>
+      <p class="small gap">Every chip you read is added here and numbered, so you can tell identical chips apart. Type a name over the number. Read a chip again and its row is marked. The list is saved only in this browser.</p>
     </div>
   </section>
 
@@ -279,7 +287,7 @@
     <div class="head"><span class="num">02</span><canvas class="live-flower" aria-hidden="true"></canvas></div>
     <h2>Connect your wallet</h2>
     <div class="body">
-      <p id="wallet-text">Your wallet is the account the chip will be put under. It also pays the small network fee.</p>
+      <p id="wallet-text">Needed only to change something. Your wallet is your account: it becomes the chip's owner and pays the network fee, usually under one cent.</p>
       <button id="connect">Connect wallet</button>
       <p class="small gap" id="wallet-note"></p>
       <button id="forget" class="link" type="button" hidden>Use a different wallet</button>
@@ -288,42 +296,42 @@
 
   <section class="tile off" id="s-claim">
     <div class="head"><span class="num">03</span><canvas class="live-flower" aria-hidden="true"></canvas></div>
-    <h2>Put the chip in your name</h2>
+    <h2>Take ownership</h2>
     <div class="body">
-      <p id="claim-text">The registry will move the chip to your account. Holding the chip is the proof: you tap it once more, then confirm in your wallet.</p>
-      <button id="claim">Claim this chip</button>
+      <p id="claim-text">Makes your wallet the chip's owner in the registry. Only the owner can change the link. You prove you hold the chip by tapping it once more, then you confirm in your wallet.</p>
+      <button id="claim">Take ownership of this chip</button>
       <div id="claim-note"></div>
     </div>
   </section>
 
   <section class="tile wide off" id="s-forward">
     <div class="head"><span class="num">04</span><canvas class="live-flower" aria-hidden="true"></canvas></div>
-    <h2>Choose the address it opens</h2>
+    <h2>Change the link</h2>
     <div class="body">
       <div id="forward-locked" class="note" hidden></div>
 
       <div id="forward-edit" hidden>
-        <p>This chip opens an address that your account controls. You can change it right away: no tap, no waiting.</p>
-        <label for="edit-url">New web address</label>
+        <p>This chip opens a link that your wallet controls. You can change it now: no tap, no waiting.</p>
+        <label for="edit-url">New link</label>
         <input id="edit-url" type="url" inputmode="url" autocomplete="off" placeholder="https://">
-        <button id="edit-go" class="gap">Change the address</button>
+        <button id="edit-go" class="gap">Change the link</button>
         <button id="edit-prev" class="link" type="button" hidden></button>
-        <p class="small gap">Every chip that uses this same setting follows along.</p>
+        <p class="small gap">Every chip that uses this same link setting changes with it.</p>
       </div>
 
       <div id="forward-legacy" hidden>
         <div id="legacy-text" class="note"></div>
         <div id="legacy-form" class="split" hidden>
           <div>
-            <label for="legacy-url">New web address for all chips in your group</label>
+            <label for="legacy-url">New link for every chip in your group</label>
             <input id="legacy-url" type="url" inputmode="url" autocomplete="off" placeholder="https://">
           </div>
           <div>
             <div id="legacy-note"></div>
-            <button id="legacy-go" class="gap">Change the address</button>
-            <button id="legacy-confirm" class="gap" hidden>Yes, change it for every chip</button>
+            <button id="legacy-go" class="gap">Change the link</button>
+            <button id="legacy-confirm" class="gap" hidden>Yes, change the link for every chip</button>
             <button id="legacy-prev" class="link" type="button" hidden></button>
-            <p class="small gap">One confirmation in your wallet, on the Optimism network. No tap needed. To undo, set the old address again.</p>
+            <p class="small gap">One confirmation in your wallet, on the Optimism network. No chip needed. To undo, set the old link again.</p>
           </div>
         </div>
       </div>
@@ -331,17 +339,17 @@
       <div id="forward-new" hidden>
         <div class="split">
           <div>
-            <label for="new-url">Web address the chip should open</label>
+            <label for="new-url">Link the chip should open</label>
             <input id="new-url" type="url" inputmode="url" autocomplete="off" placeholder="https://">
-            <label for="new-name">A short name for this setting (public, up to 31 characters)</label>
+            <label for="new-name">Name for this link setting (public, up to 31 characters)</label>
             <input id="new-name" type="text" autocomplete="off" spellcheck="false" maxlength="31">
-            <label class="check"><input id="new-append" type="checkbox"><span>Add the chip's id to the end of the address, so each chip opens its own page</span></label>
+            <label class="check"><input id="new-append" type="checkbox"><span>Add the chip's id to the end of the link, so each chip opens its own page</span></label>
           </div>
           <div>
             <div id="existing-note"></div>
-            <button id="new-go" class="gap">Set this address</button>
-            <button id="new-confirm" class="gap" hidden>Yes, change where this chip points</button>
-            <p class="small gap">Two confirmations in your wallet (make the setting, then point the chip at it) and one tap of the chip. Afterwards you can edit the address whenever you like. Moving the chip to a different setting is possible again 30 minutes later.</p>
+            <button id="new-go" class="gap">Change the link</button>
+            <button id="new-confirm" class="gap" hidden>Yes, change the link this chip opens</button>
+            <p class="small gap">This takes two confirmations in your wallet (create the link setting, then switch the chip to it) and one tap of the chip. Afterwards you can edit the link at any time. Switching the chip to another link setting is possible again 30 minutes later.</p>
           </div>
         </div>
       </div>
@@ -357,12 +365,12 @@
   <footer class="tile wide">
     <details style="margin-top:0">
       <summary>How a tap reaches a web page</summary>
-      <p class="small">1. Every chip has one address fixed inside it: eth.vrfy.ch, which belongs to ARX, the chip's maker.</p>
-      <p class="small">2. ARX's server looks the chip up: first in ARX's older registry (on the Optimism network), then in the newer one (on the Base network).</p>
-      <p class="small">3. The registry holds a web address, and the visitor is passed on to it.</p>
-      <p class="small">This page changes step 3. Steps 1 and 2 are ARX's and cannot be changed from here.</p>
+      <p class="small">1. Every chip has one web address fixed inside it: eth.vrfy.ch, which belongs to ARX, the chip's maker. A tap always goes there first.</p>
+      <p class="small">2. ARX's server looks the chip up in ARX's registries, which are public lists: first the older one (on the Optimism network), then the newer one (on the Base network).</p>
+      <p class="small">3. The registry holds the chip's link, and the visitor is sent on to it.</p>
+      <p class="small">This page reads and changes the link in step 3. Steps 1 and 2 belong to ARX and cannot be changed from here.</p>
     </details>
-    <p class="small">This page reads and writes ARX's public registries. It keeps no data and has no server of its own. Open source, MIT licence.</p>
+    <p class="small">Chip claim is a free tool for ARX HaLo NFC chips. It reads and changes ARX's public registries. It does not make or enrol chips. It stores nothing about you and has no server of its own. Open source, MIT licence.</p>
   </footer>
 </main>
 <script type="module" src="./src/app.js"></script>

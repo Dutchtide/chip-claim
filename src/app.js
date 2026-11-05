@@ -129,10 +129,10 @@ function chooseNetwork(key) {
   setText(
     $("network-note"),
     app.net.real
-      ? "This is the real registry. Changes here are what visitors get when they tap the chip, and each step costs a small fee (usually under one cent)."
+      ? "The real registry. Reading is free. A change here is what visitors get when they tap the chip, and costs a network fee, usually under one cent."
       : app.net.key === "practice"
         ? "A pretend registry for trying the steps."
-        : "A test copy of the registry. Free, and nothing here affects real chips. A chip only appears here if its maker enrolled it on the test network."
+        : "A test copy of the registry, for trying things out. Free, and nothing here affects real chips. A chip appears here only if its maker enrolled it on the test network."
   );
   setText($("wallet-note"), "");
   if (app.chipId) refresh().catch(fail);
@@ -169,17 +169,17 @@ async function checkLegacy() {
 
 function missingText(chipId) {
   const legacy = app.legacy;
-  const start = `Chip ${chipId} is not in the registry on this network. `;
-  const other = app.net.real ? "" : "If it is a real chip, also try switching the network above to Base. ";
+  const start = `Chip ${chipId} is not registered in this registry. `;
+  const other = app.net.real ? "" : "If it is a real chip, switch the registry above to the real one. ";
   if (legacy?.unknown) {
     return (
       start +
       other +
-      "It may still work when tapped: ARX also keeps an older registry, which this page can only check after a scan of the chip itself" +
-      (legacy.failed ? " (the check did not go through just now)." : ", not from a typed id.")
+      "It may still open a link when tapped: ARX also keeps an older registry, which this page can check only after reading the chip itself" +
+      (legacy.failed ? " (that check did not go through just now)." : ", not from a typed id.")
     );
   }
-  return start + other + "It is not in ARX's older registry either. A maker has to enroll it first; this page cannot do that.";
+  return start + other + "It is not in ARX's older registry either, so a tap opens ARX's default page. A maker has to enrol the chip before its link can be changed; this page cannot do that.";
 }
 
 // A chip in the older registry: no owner to claim, one address for a whole group.
@@ -191,23 +191,23 @@ function renderLegacy() {
   $("chip-card").hidden = false;
   $("chip-missing").hidden = true;
   setText($("c-id"), app.chipId ?? "Not scanned. This is your whole group.");
-  setText($("wallet-text"), "Connect the wallet that controls the group. It pays the small network fee, on the Optimism network.");
+  setText($("wallet-text"), "Connect the wallet that controls the group. It pays the network fee on the Optimism network, usually under one cent.");
   setText($("c-registry"), "ARX's older registry, on the Optimism network. ARX's server looks here first.");
-  setText($("c-owner"), "Nobody in particular. This registry keeps no owner per chip.");
+  setText($("c-owner"), "No single owner. The older registry has no owner per chip.");
   $("c-forward").replaceChildren(linkTo(legacy.forwardsTo));
   setText(
     $("c-control"),
     mine
-      ? `You (${short(legacy.controller)}). One change moves every chip in your group.`
-      : `Only the account ${short(legacy.controller)}. It sets one address for its whole group of chips.`
+      ? `Your wallet (${short(legacy.controller)}). One change applies to every chip in the group.`
+      : `Only the account ${short(legacy.controller)}. It sets one link for its whole group of chips.`
   );
-  setText($("c-lock"), "None.");
+  setText($("c-lock"), "Not locked.");
 
   $("s-wallet").classList.remove("off");
   if (account) setText($("connect"), `Connected: ${short(account)}`);
   $("s-claim").classList.add("off");
   $("claim").hidden = true;
-  setText($("claim-text"), "Not needed here. The older registry keeps no owner per chip, so there is nothing to claim.");
+  setText($("claim-text"), "Not needed for this chip. The older registry has no owner per chip, so there is no ownership to take.");
   note($("claim-note"), "", "");
 
   $("s-forward").classList.toggle("off", !account);
@@ -217,8 +217,8 @@ function renderLegacy() {
   setText(
     $("legacy-text"),
     mine
-      ? `Your account controls this group. Every chip in it opens ${legacy.forwardsTo} today. A change here applies to all of them at once, for every visitor.`
-      : `The connected wallet does not control these chips. Connect the wallet ${legacy.controller} to change the address.`
+      ? `Your wallet controls this group. Every chip in it opens ${legacy.forwardsTo} today. A change here applies to all of them at once, for every visitor.`
+      : `The connected wallet does not control this group. Connect the wallet ${legacy.controller} to change the link.`
   );
 }
 
@@ -242,7 +242,7 @@ function renderMain() {
   markLive();
   $("forward-legacy").hidden = true;
   if (inLegacy()) return renderLegacy();
-  setText($("wallet-text"), "Your wallet is the account the chip will be put under. It also pays the small network fee.");
+  setText($("wallet-text"), "Needed only to change something. Your wallet is your account: it becomes the chip's owner and pays the network fee, usually under one cent.");
   const has = !!state;
   const enrolled = has && state.enrolled;
 
@@ -268,14 +268,14 @@ function renderMain() {
   setText(
     $("c-control"),
     controlsService
-      ? "You. The address can be edited at any time."
-      : `The account ${short(state.service.owner)} can edit it at any time. That account made the setting “${state.service.name ?? "unnamed"}” this chip uses.`
+      ? "Your wallet. You can edit the link at any time."
+      : `The account ${short(state.service.owner)} can edit the link at any time. It created the link setting “${state.service.name ?? "unnamed"}” that this chip uses.`
   );
   setText(
     $("c-lock"),
     lock.locked
-      ? `Until ${when(lock.endsDate)} the chip cannot be moved to a different setting, not even by its owner.`
-      : "None. The owner can move the chip to a different setting now."
+      ? `Until ${when(lock.endsDate)}. Before then the chip cannot be switched to another link setting, not even by its owner.`
+      : "Not locked. The owner can switch the chip to another link setting now."
   );
 
   // Step 2
@@ -284,16 +284,16 @@ function renderMain() {
   // Step 3
   $("claim").hidden = mine;
   if (mine) {
-    setText($("claim-text"), "This chip is in your name.");
+    setText($("claim-text"), "Your wallet owns this chip.");
     note($("claim-note"), "", "");
   } else {
     setText(
       $("claim-text"),
-      "The registry will move the chip to your account. Holding the chip is the proof: you tap it once more, then confirm in your wallet."
+      "Makes your wallet the chip's owner in the registry. Only the owner can change the link. You prove you hold the chip by tapping it once more, then you confirm in your wallet."
     );
     if (!state.claimSupported) {
       $("claim").hidden = true;
-      note($("claim-note"), "warn", "The maker enrolled this chip through its own contract, which this page does not know how to claim from. Ask the maker.");
+      note($("claim-note"), "warn", "The maker enrolled this chip through its own contract, and this page cannot take ownership through it. Ask the maker.");
     } else {
       note($("claim-note"), "", "");
     }
@@ -306,14 +306,14 @@ function renderMain() {
   lockedBox.hidden = true;
   if (account && !mine) {
     lockedBox.hidden = false;
-    setText(lockedBox, "Put the chip in your name first (step 3).");
+    setText(lockedBox, "Take ownership first (step 3). Only the owner can change the link.");
   } else if (account && lock.locked) {
     lockedBox.hidden = false;
     setText(
       lockedBox,
       controlsService
-        ? `The chip is locked to its current setting until ${when(lock.endsDate)}. You control that setting, so you can still change the address below.`
-        : `The chip is locked to its current setting until ${when(lock.endsDate)}. The maker chose this lock when enrolling the chip and nobody can shorten it. Until then only ${short(state.service.owner)} can change the address. Come back after that date.`
+        ? `The chip is locked to its current link setting until ${when(lock.endsDate)}. Your wallet controls that setting, so you can still change the link below.`
+        : `The chip is locked to its current link setting until ${when(lock.endsDate)}. The maker chose this lock when enrolling the chip and nobody can shorten it. Until then only ${short(state.service.owner)} can change the link. Come back after that date.`
     );
   }
   if (!$("new-name").value) {
@@ -517,7 +517,7 @@ $("group").addEventListener("click", () =>
       const account = app.account;
       app.signer = null;
       app.account = null;
-      throw new Error(`The wallet ${short(account)} does not control a group of chips in the older registry. Switch to the right account in your wallet and try again.`);
+      throw new Error(`The wallet ${short(account)} does not control a group of chips in ARX's older registry. Switch to the right account in your wallet and try again.`);
     }
     app.chipId = null;
     app.chip = null;
@@ -533,7 +533,7 @@ $("group").addEventListener("click", () =>
 /* ---------- step 3: claim ---------- */
 
 function needChip() {
-  if (!app.chip) throw new Error("Scan the chip first (step 1). Looking it up by id is not enough: the chip itself has to sign.");
+  if (!app.chip) throw new Error("Read the chip first (step 1). A lookup by id is not enough: the chip itself has to sign.");
   return app.chip;
 }
 
@@ -549,7 +549,7 @@ $("claim").addEventListener("click", () =>
     app.state = result.state;
     render();
     await showCost();
-    say("The chip is now in your name.");
+    say("Your wallet now owns this chip.");
   })
 );
 
@@ -584,10 +584,10 @@ async function planForward() {
   const existing = await readService(app.signer.provider, app.state.servicesRegistry, serviceId);
   if (existing.exists) {
     if (!same(existing.owner, app.account)) {
-      throw new Error(`The name “${name}” already belongs to another account. Pick a different name.`);
+      throw new Error(`The name “${name}” is already used by another account. Pick a different name.`);
     }
     if (existing.url !== url || existing.appendId !== appendId) {
-      throw new Error(`You already have a setting called “${name}” that opens ${existing.url}. Pick a different name, or type that same address.`);
+      throw new Error(`You already have a link setting called “${name}” that opens ${existing.url}. Pick a different name, or type that same link.`);
     }
   }
   return { url, name, serviceId, appendId, existing };
@@ -621,7 +621,7 @@ $("new-confirm").addEventListener("click", () =>
 
 async function applyForward(plan) {
   if (!plan.existing.exists) {
-    say("First confirmation: making the setting. Confirm in your wallet…");
+    say("First confirmation: creating the link setting. Confirm in your wallet…");
     await createService(app.signer, app.state.servicesRegistry, plan.name, plan.url, plan.appendId);
   }
   const result = await setForward({
@@ -698,18 +698,18 @@ function done(txHash) {
   const box = $("done-text");
   const { state } = app;
   const first = document.createElement("p");
-  first.append("The chip now opens ", state.forwardsTo ? linkTo(state.forwardsTo) : "the new address", ".");
+  first.append("The chip now opens ", state.forwardsTo ? linkTo(state.forwardsTo) : "the new link", ".");
   const test = document.createElement("p");
   test.textContent =
     app.net.key === "practice"
       ? "In real use you would now test it by tapping the chip with a phone."
-      : `To test it: close this page and tap the chip with a phone, as a visitor would. The phone first opens ${ARX_TAP_DOMAIN} (ARX's address, fixed inside the chip), which looks the chip up in the registry and passes the visitor on. Allow a minute or two for the change to show.`;
+      : `To test it: close this page and tap the chip with a phone, as a visitor would. The phone first opens ${ARX_TAP_DOMAIN} (ARX's own web address, fixed inside the chip), which looks the chip up in the registry and passes the visitor on. Allow a minute or two for the change to show.`;
   const lock = lockStatus(state);
   const later = document.createElement("p");
   later.className = "small";
   later.textContent =
-    "You can edit this address again whenever you like, from this page, with no tap." +
-    (lock.locked ? ` Moving the chip to a different setting is possible after ${when(lock.endsDate)}.` : "");
+    "You can edit this link again at any time, from this page, with no tap." +
+    (lock.locked ? ` Switching the chip to another link setting is possible after ${when(lock.endsDate)}.` : "");
   box.replaceChildren(first, test, later);
   if (app.net.explorer && txHash) {
     const receipt = document.createElement("p");
@@ -738,7 +738,7 @@ async function startPractice() {
   app.practice = await response.json();
   app.networks = { practice: app.practice.net };
   $("practice").style.display = "block";
-  setText($("scan"), "Scan the pretend chip");
+  setText($("scan"), "Read the pretend chip");
   $("pair").hidden = true;
   $("reader").hidden = true;
   $("group-box").hidden = true;
@@ -831,7 +831,7 @@ function rememberPlace() {
   history.replaceState(null, "", chipLink());
 }
 
-$("copy-link").addEventListener("click", () => copy(chipLink().toString(), "Link"));
+$("copy-link").addEventListener("click", () => copy(chipLink().toString(), "A link to this record was"));
 
 $("refresh").addEventListener("click", () =>
   busy($("refresh"), "Reading…", async () => {
@@ -877,13 +877,13 @@ for (const [field, button] of [
   });
 }
 
-// "Put the previous address back": fills the field, it does not send anything.
+// "Put the previous link back": fills the field, it does not send anything.
 function offerPrevious(buttonId, fieldId, key, current) {
   const previous = memory.get("previous-" + key.toLowerCase());
   const button = $(buttonId);
   button.hidden = !previous || previous === current;
   if (button.hidden) return;
-  button.textContent = `Put the previous address back: ${previous}`;
+  button.textContent = `Put the previous link back: ${previous}`;
   button.onclick = () => {
     $(fieldId).value = previous;
     $(fieldId).dispatchEvent(new Event("input"));
@@ -904,7 +904,7 @@ function easeRender() {
     if (app.chipId) addressLine($("c-id"), app.chipId);
     const mine = controlsLegacyGroup(legacy, account);
     addressLine($("c-control"), legacy.controller, {
-      lead: mine ? "You. One change moves every chip in your group. " : "Only this account, for its whole group of chips: ",
+      lead: mine ? "Your wallet. One change applies to every chip in the group. " : "Only this account, for its whole group of chips: ",
       explorer: LEGACY.explorer,
     });
     if (mine) {
@@ -915,7 +915,7 @@ function easeRender() {
   }
   if (!state?.enrolled) return;
   addressLine($("c-id"), state.chipId);
-  addressLine($("c-owner"), state.owner, { lead: isOwner(state, account) ? "You: " : "", explorer: app.net.explorer });
+  addressLine($("c-owner"), state.owner, { lead: isOwner(state, account) ? "Your wallet: " : "", explorer: app.net.explorer });
   if (account && same(state.service.owner, account)) {
     if (!$("edit-url").value && state.service.url) $("edit-url").value = state.service.url;
     offerPrevious("edit-prev", "edit-url", state.serviceId, state.service.url);
@@ -951,7 +951,7 @@ function storedChip(chipId) {
 function whereListed() {
   if (app.state?.enrolled) return app.net.real ? "Base registry" : app.net.key === "practice" ? "Practice registry" : "Test registry";
   if (app.legacy?.exists) return "Older registry";
-  if (app.legacy?.unknown) return "Scan it to check";
+  if (app.legacy?.unknown) return "Read it to check";
   return "Not in a registry";
 }
 
@@ -1092,7 +1092,7 @@ async function start() {
     rememberPlace();
   });
   const asked = new URLSearchParams(location.search);
-  const wanted = asked.get("net") ?? memory.get("network");
+  const wanted = asked.get("net") ?? memory.get("network") ?? "base";
   if (wanted && app.networks[wanted]) select.value = wanted;
   chooseNetwork(select.value);
 

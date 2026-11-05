@@ -201,7 +201,7 @@ export async function setLegacyUrl({ signer, chipTableAddress, url, onStep = () 
     throw new SealError("not-group-owner", "This account does not control a group of chips in the older registry.");
   }
   if (before.forwardsTo === address) {
-    throw new SealError("same-url", "The chips already open that address.");
+    throw new SealError("same-url", "The chips already open that link.");
   }
   const table = new ethers.Contract(chipTableAddress, LEGACY_CHIP_TABLE_ABI, signer);
   await table.tsmSetUri.staticCall(address);
@@ -211,7 +211,7 @@ export async function setLegacyUrl({ signer, chipTableAddress, url, onStep = () 
   const receipt = await tx.wait();
   const after = await readLegacyGroup(signer.provider, chipTableAddress, account);
   if (after.forwardsTo !== address) {
-    throw new SealError("forward-not-applied", "The transaction went through but the registry still shows the old address.");
+    throw new SealError("forward-not-applied", "The transaction went through but the registry still shows the old link.");
   }
   return { tx, receipt, before, after };
 }
@@ -271,10 +271,10 @@ export function checkUrl(url) {
   try {
     parsed = new URL(text);
   } catch {
-    throw new SealError("bad-url", "That is not a complete web address. It should start with https://");
+    throw new SealError("bad-url", "That is not a complete link. It should start with https://");
   }
   if (parsed.protocol !== "https:" && parsed.protocol !== "ipfs:") {
-    throw new SealError("bad-url", "The web address must start with https://");
+    throw new SealError("bad-url", "The link must start with https://");
   }
   return text;
 }
@@ -309,12 +309,12 @@ export async function editServiceUrl(signer, servicesRegistryAddress, serviceId,
   const record = contentRecord(url, appendId);
   const account = await signer.getAddress();
   const existing = await readService(signer.provider, servicesRegistryAddress, serviceId);
-  if (!existing.exists) throw new SealError("no-service", "That service does not exist.");
+  if (!existing.exists) throw new SealError("no-service", "That link setting does not exist.");
   if (!same(existing.owner, account)) {
-    throw new SealError("not-service-owner", "Only the account that created this service can change its address.");
+    throw new SealError("not-service-owner", "Only the account that created this link setting can change its link.");
   }
   if (!existing.hasUrl) {
-    throw new SealError("no-url-record", "This service has no web address record to change.");
+    throw new SealError("no-url-record", "This link setting has no link to change.");
   }
   const services = new ethers.Contract(servicesRegistryAddress, SERVICES_REGISTRY_ABI, signer);
   const tx = await services.editServiceRecords(serviceId, [record]);
@@ -377,9 +377,9 @@ export async function claimChip({ signer, net, chipId, chip, onStep = () => {} }
   const state = await readChip(provider, net, chipId);
 
   if (!state.enrolled) throw new SealError("not-enrolled", "This chip is not in the registry on this network.");
-  if (isOwner(state, account)) throw new SealError("already-owner", "This account already owns the chip.");
+  if (isOwner(state, account)) throw new SealError("already-owner", "This wallet already owns the chip.");
   if (!state.claimSupported) {
-    throw new SealError("claim-unsupported", "This chip was enrolled through a contract this tool does not know how to claim from.");
+    throw new SealError("claim-unsupported", "This chip was enrolled through a contract this page cannot take ownership through.");
   }
 
   // The signature is tied to a recent block. We use the one before the newest:
@@ -422,10 +422,10 @@ export async function setForward({ signer, net, chipId, serviceId, chip, onStep 
   const verdict = canSetForward(state, account, target);
   if (!verdict.ok) {
     const messages = {
-      "not-owner": "This account does not own the chip yet. Claim it first.",
-      locked: `The chip is locked to its current forwarding until ${verdict.endsDate?.toUTCString()}.`,
-      "no-service": "That service does not exist yet. Create it first.",
-      "same-service": "The chip already forwards through that service.",
+      "not-owner": "This wallet does not own the chip yet. Take ownership first.",
+      locked: `The chip is locked to its current link setting until ${verdict.endsDate?.toUTCString()}.`,
+      "no-service": "That link setting does not exist yet. Create it first.",
+      "same-service": "The chip already uses that link setting.",
     };
     throw new SealError(verdict.code, messages[verdict.code] ?? "This change is not possible right now.");
   }
@@ -449,7 +449,7 @@ export async function setForward({ signer, net, chipId, serviceId, chip, onStep 
 
   const after = await readChip(provider, net, chipId);
   if (after.serviceId !== serviceId) {
-    throw new SealError("forward-not-applied", "The transaction went through but the registry still shows the old forwarding.");
+    throw new SealError("forward-not-applied", "The transaction went through but the registry still shows the old link setting.");
   }
   return { tx, receipt, state: after, lockedUntil: newTimelock };
 }
@@ -479,17 +479,17 @@ export async function costCheck(provider, account, gasUnits) {
 /* ---------- registry refusals, in plain words ---------- */
 
 const REFUSALS = [
-  ["Caller must be chip owner", "The registry says this account does not own the chip. Claim it first."],
-  ["Timelock has not expired", "The chip is still locked to its current forwarding."],
+  ["Caller must be chip owner", "The registry says this wallet does not own the chip. Take ownership first."],
+  ["Timelock has not expired", "The chip is still locked to its current link setting."],
   ["Signature expired", "Too much time passed between the tap and the transaction. Try again and confirm quickly."],
   ["Block number must be within maxBlockWindow", "Too much time passed between the tap and the transaction. Try again and confirm quickly."],
   ["Invalid signature", "The registry did not accept the chip's signature. Tap the same chip again."],
-  ["Service does not exist", "That service does not exist."],
+  ["Service does not exist", "That link setting does not exist."],
   ["ServiceId already taken", "That name is already in use. Pick another."],
-  ["Service already set as primary service", "The chip already forwards through that service."],
-  ["Primary service cannot be secondary service", "That service is already attached to this chip in a secondary role, so it cannot become the main one."],
-  ["Caller must be service owner", "Only the account that created this service can change it."],
-  ["Chip must be minted", "The chip's maker has not issued its ownership token, so it cannot be claimed here."],
+  ["Service already set as primary service", "The chip already uses that link setting."],
+  ["Primary service cannot be secondary service", "That link setting is already attached to this chip in a secondary role, so it cannot become the main one."],
+  ["Caller must be service owner", "Only the account that created this link setting can change it."],
+  ["Chip must be minted", "The chip's maker has not issued its ownership record, so ownership cannot be taken here."],
 ];
 
 /** Turn any error from this module, the wallet or the registry into one plain sentence. */

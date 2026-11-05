@@ -15,6 +15,8 @@ No command line, no developer account. A phone, the chip, and a wallet.
 
 ## Words used here
 
+The page itself uses three words throughout: a chip's **link** (the web page it opens when tapped), **taking ownership** (making your wallet the chip's owner in the registry) and a **link setting** (a named entry in the registry that holds one link). Below, "address" and "setting" mean the same things.
+
 | Word | Meaning |
 |---|---|
 | **Chip** | The small NFC tag inside the object, made by ARX (model: HaLo). It holds a secret key that never leaves it. |
@@ -51,9 +53,9 @@ Because the older registry is checked first, enrolling such a chip on Base as we
 
 What the page can do there is the one thing that registry allows: the account that controls a group can change the group's web address.
 
-1. Open *No chip at hand: manage my own group of chips* and connect the wallet that controls the group. The page asks the wallet to switch to the Optimism network. (Scanning one of the chips first and then connecting works too.)
+1. Open *No chip at hand: change the link for my group of chips* and connect the wallet that controls the group. The page asks the wallet to switch to the Optimism network. (Scanning one of the chips first and then connecting works too.)
 2. The page shows what the wallet holds on Optimism and what the change costs, and says so if it is not enough.
-3. Type the new address, press *Change the address*, read the before-and-after line, then press *Yes, change it for every chip* and confirm in the wallet.
+3. Type the new address, press *Change the link*, read the before-and-after line, then press *Yes, change the link for every chip* and confirm in the wallet.
 
 It applies to **every chip in the group at once**, immediately, with no lock-in. To undo it, set the old address again. It costs about 33,000 gas on Optimism (far below one cent at the price read on 5 Nov 2026), and the wallet needs a little ETH **on Optimism** to pay it.
 
@@ -78,10 +80,10 @@ The page has to be opened from a public `https://` address, because phones only 
 Then:
 
 1. **Which network.** Choose Base for a real chip.
-2. **Scan the chip.** Press *Scan with this phone* and hold the chip to the back of the phone. The page shows the chip's id, its owner, the address it opens, who can edit that address, and the lock-in date.
+2. **Scan the chip.** Press *Read with this phone* and hold the chip to the back of the phone. The page shows the chip's id, its owner, the address it opens, who can edit that address, and the lock-in date.
    On a computer there are two other ways:
-   - *Use the NFC reader on this computer*: for a USB NFC reader. ARX's small helper program **HaLo Bridge** must be running on the computer (it is part of ARX's "halo-tools", on the releases page of `github.com/arx-research/libhalo`). The first time, the helper asks you to allow this page; the page shows the link for that.
-   - *Use my phone as the scanner*: scan the square with the phone's camera and tap the chip on the phone.
+   - *Read with a USB reader on this computer*: for a USB NFC reader. ARX's small helper program **HaLo Bridge** must be running on the computer (it is part of ARX's "halo-tools", on the releases page of `github.com/arx-research/libhalo`). The first time, the helper asks you to allow this page; the page shows the link for that.
+   - *Read with my phone as the scanner*: scan the square with the phone's camera and tap the chip on the phone.
 3. **Connect your wallet.** Approve the connection in your wallet.
 4. **Put the chip in your name.** Tap the chip once more, then confirm in your wallet. Do this within a few minutes of the tap: the chip's signature expires.
 5. **Choose the address it opens.** Type the web address, tap the chip, confirm twice in your wallet (once to make your setting, once to point the chip at it).
@@ -100,9 +102,9 @@ The list lives only in the browser you used. It is not sent anywhere, and anothe
 ### Small conveniences
 
 - **Copy** buttons next to chip ids and account addresses, and a **View** link to the public record of an account.
-- **Copy a link to this chip**: the page's address carries the chip and network, so a lookup can be bookmarked or sent to someone.
-- **Read again** re-reads the registry without rescanning.
-- The address fields start filled with the current address, and after a change the page offers to **put the previous address back** (it fills the field; it sends nothing).
+- **Share this record**: the page's address carries the chip and network, so a lookup can be bookmarked or sent to someone.
+- **Check again** re-reads the registry without rescanning.
+- The address fields start filled with the current address, and after a change the page offers to **put the previous link back** (it fills the field; it sends nothing).
 - **Enter** in a field presses that field's first button. It never presses a final "Yes".
 - The page remembers your network and light or dark choice in this browser. Nothing else is stored, and nothing leaves the browser.
 - **Use a different wallet** drops the connected account so you can pick another.

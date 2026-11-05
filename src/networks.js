@@ -10,7 +10,7 @@
 export const NETWORKS = {
   sepolia: {
     key: "sepolia",
-    label: "Sepolia (test network, free)",
+    label: "Test registry (Sepolia network, free)",
     chainId: 11155111,
     real: false,
     rpc: "https://ethereum-sepolia-rpc.publicnode.com",
@@ -22,7 +22,7 @@ export const NETWORKS = {
   },
   base: {
     key: "base",
-    label: "Base (the real one, costs a few cents)",
+    label: "Real registry (Base network)",
     chainId: 8453,
     real: true,
     rpc: "https://mainnet.base.org",
