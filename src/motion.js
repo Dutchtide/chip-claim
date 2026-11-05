@@ -409,7 +409,66 @@ function dotsAroundCursor() {
   document.documentElement.addEventListener("pointerleave", ask);
 }
 
+/* ---------- 5. a quiet credit ---------- */
+
+// Click the big flower five times in a row and it signs its maker's name.
+const MAKER = "Dutchtide";
+
+function quietCredit() {
+  const flower = document.getElementById("flower");
+  const lines = document.querySelector(".lines");
+  if (!flower || !lines) return;
+  let clicks = [];
+  let showing = false;
+
+  window.addEventListener(
+    "pointerdown",
+    (event) => {
+      const box = flower.getBoundingClientRect();
+      const onFlower = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+      if (!onFlower || showing) return;
+      const now = performance.now();
+      clicks = clicks.filter((time) => now - time < 2500);
+      clicks.push(now);
+      if (clicks.length < 5) return;
+      clicks = [];
+      showing = true;
+
+      // The flowers flash, the way they do when a chip has been read.
+      const body = document.body.classList;
+      if (!calm && !body.contains("working")) {
+        body.remove("scanned");
+        body.add("scanning");
+        setTimeout(() => {
+          body.add("scanned");
+          body.remove("scanning");
+        }, 120);
+      }
+
+      const line = document.createElement("li");
+      line.setAttribute("aria-label", `Made by ${MAKER}`);
+      lines.append(line);
+      const text = `Made by ${MAKER}`;
+      let letter = 0;
+      const type = () => {
+        letter = calm ? text.length : letter + 1;
+        line.textContent = text.slice(0, letter);
+        if (letter < text.length) setTimeout(type, 45);
+      };
+      type();
+      setTimeout(() => {
+        line.remove();
+        showing = false;
+      }, 6000);
+    },
+    { passive: true }
+  );
+}
+
 /* ---------- start ---------- */
+
+quietCredit();
+console.info(`Chip claim. Made by ${MAKER}.`);
 
 dotsAroundCursor();
 
