@@ -1,0 +1,3 @@
+# Keep line endings exactly as stored, so the fingerprint check on vendor/libhalo.js
+# stays true on Windows.
+* -text

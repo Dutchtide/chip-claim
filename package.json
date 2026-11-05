@@ -1,0 +1,21 @@
+{
+  "name": "seal-claim",
+  "version": "0.1.0",
+  "description": "Claim an ARX HaLo chip's entry in the ERS registry and choose where it forwards, from a web page.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "test:legacy": "node --test test/legacy.fork.mjs",
+    "serve": "node scripts/serve.mjs",
+    "demo": "node scripts/demo.mjs"
+  },
+  "devDependencies": {
+    "@arx-research/ers-contracts": "2.1.2",
+    "@arx-research/libhalo": "1.20.0",
+    "ethers": "6.13.5",
+    "hardhat": "2.22.19"
+  }
+}

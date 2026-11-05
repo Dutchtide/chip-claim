@@ -1,0 +1,17 @@
+{
+  "note": "Written by scripts/build.mjs. Do not edit by hand.",
+  "files": {
+    "libhalo.js": {
+      "package": "@arx-research/libhalo",
+      "version": "1.20.0",
+      "source": "https://github.com/arx-research/libhalo/releases/download/libhalo-v1.20.0/libhalo.js",
+      "sha256": "e47f0181e501a489bd76d376e564228bcf2baf37a5a8f581913dff10f7576148"
+    },
+    "ethers.min.js": {
+      "package": "ethers",
+      "version": "6.13.5",
+      "source": "npm, dist/ethers.min.js",
+      "sha256": "08f3be0965c8cefc3225e840f84de0fb50aaa0564bd9867d78e3017207b432ae"
+    }
+  }
+}
