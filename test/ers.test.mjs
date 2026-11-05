@@ -349,6 +349,8 @@ describe("plain-words explanations", () => {
     assert.match(explain(new Error('execution reverted: "Timelock has not expired"')), /still locked/);
     assert.match(explain(new Error("execution reverted: Caller must be chip owner")), /does not own the chip/);
     assert.equal(explain(new SealError("x", "Plain text.")), "Plain text.");
+    assert.match(explain(Object.assign(new Error("The operation either timed out or was not allowed."), { name: "NotAllowedError" })), /chip was not read/);
+    assert.match(explain(Object.assign(new Error("x"), { name: "NFCAbortedError" })), /chip was not read/);
   });
 });
 

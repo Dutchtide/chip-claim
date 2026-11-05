@@ -502,6 +502,10 @@ export function explain(error) {
   for (const [needle, plain] of REFUSALS) {
     if (text.includes(needle)) return plain;
   }
+  // The chip was not read: the browser's window was closed, timed out, or lost the chip.
+  if (/^NFC/.test(error?.name ?? "") || error?.name === "NotAllowedError" || error?.name === "AbortError") {
+    return "The chip was not read. Try again, and keep the chip still on the phone or reader until the window closes by itself.";
+  }
   if (error?.code === "INSUFFICIENT_FUNDS" || /insufficient funds/i.test(text)) {
     return "The account does not hold enough to pay the network fee.";
   }

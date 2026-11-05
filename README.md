@@ -80,10 +80,10 @@ The page has to be opened from a public `https://` address, because phones only 
 Then:
 
 1. **Which network.** Choose Base for a real chip.
-2. **Scan the chip.** Press *Read with this phone* and hold the chip to the back of the phone. The page shows the chip's id, its owner, the address it opens, who can edit that address, and the lock-in date.
-   On a computer there are two other ways:
-   - *Read with a USB reader on this computer*: for a USB NFC reader. ARX's small helper program **HaLo Bridge** must be running on the computer (it is part of ARX's "halo-tools", on the releases page of `github.com/arx-research/libhalo`). The first time, the helper asks you to allow this page; the page shows the link for that.
-   - *Read with my phone as the scanner*: scan the square with the phone's camera and tap the chip on the phone.
+2. **Read the chip.** Press *Read the chip*. On a phone, hold the chip to the back of the phone. On a computer with a USB NFC reader, lay the chip on the reader; the browser opens its own security-key window, and that window is the chip being read. No extra program is needed. The page shows the chip's id, its owner, the address it opens, who can edit that address, and the lock-in date.
+   If that does not work, *Other ways to read a chip* offers two more:
+   - *USB reader through ARX's HaLo Bridge program*: ARX's small helper program **HaLo Bridge** must be running on the computer (it is part of ARX's "halo-tools", on the releases page of `github.com/arx-research/libhalo`). The first time, the helper asks you to allow this page; the page shows the link for that.
+   - *Computer without a reader: use my phone as the scanner*: scan the square with the phone's camera and tap the chip on the phone.
 3. **Connect your wallet.** Approve the connection in your wallet.
 4. **Put the chip in your name.** Tap the chip once more, then confirm in your wallet. Do this within a few minutes of the tap: the chip's signature expires.
 5. **Choose the address it opens.** Type the web address, tap the chip, confirm twice in your wallet (once to make your setting, once to point the chip at it).

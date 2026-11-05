@@ -226,19 +226,23 @@
     <div class="body split">
       <div>
         <p>Reading shows which link the chip opens and who controls it. It is free and changes nothing.</p>
-        <p class="small">On a phone: hold the chip against the back, near the top, when asked. With a USB reader: lay the chip on it.</p>
-        <button id="scan">Read with this phone</button>
-        <button id="reader" class="plain">Read with a USB reader on this computer</button>
+        <p class="small">On a phone: hold the chip against the back, near the top, when asked. On a computer with a USB NFC reader: lay the chip on the reader. Your browser then opens its own security-key window; that window is the chip being read.</p>
+        <button id="scan">Read the chip</button>
+        <details id="other-ways">
+          <summary>Other ways to read a chip</summary>
+          <p class="small">Only needed if the button above does not work for you.</p>
+          <button id="reader" class="plain gap">USB reader through ARX's HaLo Bridge program</button>
         <div id="reader-help" class="note" hidden>
           <span>The reader's helper program, HaLo Bridge, needs your permission for this page. </span><a id="reader-consent" target="_blank" rel="noopener noreferrer">Open it and allow this page</a><span>, then press the button again.</span>
         </div>
-        <button id="pair" class="plain">Read with my phone as the scanner</button>
+        <button id="pair" class="plain">Computer without a reader: use my phone as the scanner</button>
         <div id="pairing" hidden>
           <p class="gap">Point your phone's camera at this square and open the page it shows. Keep that page open, then tap the chip on the phone.</p>
           <img id="pair-qr" alt="QR code that connects your phone as the scanner">
           <p class="small">The reading travels through a relay run by ARX, the chip's maker.</p>
         </div>
-        <details id="group-box">
+        </details>
+        <details id="group-box" style="margin-top:0">
           <summary>No chip at hand: change the link for my group of chips</summary>
           <p class="small">In ARX's older registry, chips are grouped and each group shares one link. If your wallet controls a group, connect it here to change that link. No chip needed.</p>
           <button id="group" class="plain gap">Connect the group's wallet</button>

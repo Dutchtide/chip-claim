@@ -106,7 +106,7 @@ async function busy(button, label, work) {
 }
 
 const STEP_WORDS = {
-  tap: "Hold the chip against the phone now…",
+  tap: "Hold the chip to the phone, or lay it on the reader, now…",
   confirm: "Now confirm in your wallet…",
   wait: "Sent. Waiting for the network…",
 };
@@ -348,9 +348,9 @@ async function gotChip(chipId) {
 }
 
 $("scan").addEventListener("click", () =>
-  busy($("scan"), "Hold the chip against the phone…", async () => {
+  busy($("scan"), "Hold the chip to the phone or reader…", async () => {
     say("");
-    STEP_WORDS.tap = "Hold the chip against the phone now…";
+    STEP_WORDS.tap = "Hold the chip to the phone, or lay it on the reader, now…";
     app.chip = app.practice ? practiceChip() : phoneChip();
     await gotChip(await app.chip.getId());
   })
@@ -739,8 +739,7 @@ async function startPractice() {
   app.networks = { practice: app.practice.net };
   $("practice").style.display = "block";
   setText($("scan"), "Read the pretend chip");
-  $("pair").hidden = true;
-  $("reader").hidden = true;
+  $("other-ways").hidden = true;
   $("group-box").hidden = true;
   setText($("connect"), "Connect the pretend wallet");
 

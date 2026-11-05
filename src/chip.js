@@ -30,7 +30,11 @@ function makeChip(exec) {
   };
 }
 
-/** The chip is tapped on the phone that shows this page. */
+/**
+ * The usual way: the browser reads the chip itself. On a phone that is the
+ * phone's own NFC. On a computer with a USB NFC reader it is the browser's
+ * security-key window, which talks to the reader with no extra program.
+ */
 export function phoneChip(onStatus = () => {}) {
   if (typeof window.execHaloCmdWeb !== "function") {
     throw new Error("The chip library did not load.");
@@ -73,7 +77,7 @@ export async function readerChip(askConsent) {
       askConsent(bridge.getConsentURL(window.location.origin, {}));
       throw new Error("The reader's helper program needs your OK for this page first. Use the link under the button, say yes there, then press the button again.");
     }
-    throw new Error("Could not reach the reader. Start ARX's HaLo Bridge program on this computer, plug the reader in, and try again.");
+    throw new Error("ARX's HaLo Bridge program is not running on this computer. You probably do not need it: close this and use the “Read the chip” button with the chip on your reader.");
   }
   return makeChip((command) => bridge.execHaloCmd(command));
 }
