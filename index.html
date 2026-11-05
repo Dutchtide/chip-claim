@@ -40,7 +40,7 @@
     --ease: cubic-bezier(.16,1,.3,1);
   }
   [data-theme="dark"] {
-    --base: #2c2568; --surface: rgba(255,255,255,.07); --field: rgba(255,255,255,.06);
+    --base: #0f2747; --surface: rgba(255,255,255,.07); --field: rgba(255,255,255,.06);
     --rule: rgba(255,255,255,.09); --rule-md: rgba(255,255,255,.16);
     --text: #f0ede4; --t-mid: rgba(240,237,228,.82); --t-dim: rgba(240,237,228,.58); --t-gh: rgba(240,237,228,.35);
     --lamp: #e8b86a; --lamp-bg: rgba(232,184,106,.10); --lamp-border: rgba(232,184,106,.28);
@@ -52,8 +52,9 @@
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
   html { -webkit-text-size-adjust: 100%; background: var(--base); }
   body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: #f0ede4; }
-  /* Dusk: deep violet above, a soft orange glow along the bottom of the window. */
-  [data-theme="dark"] body::before { background: linear-gradient(180deg, #2c2568 0%, #4a2f86 48%, #6b3b8c 72%, #a5567c 90%, #d98556 100%); }
+  /* Night over water: deep Prussian blue above, as in Hokusai's prints, thinning to a
+     grey-blue haze and a low orange glow along the bottom of the window. */
+  [data-theme="dark"] body::before { background: linear-gradient(180deg, #0a1a30 0%, #0f2747 34%, #17406d 62%, #3d6189 80%, #9a8690 92%, #d98a58 100%); }
   body {
     color: var(--text); font: 400 15px/1.6 var(--mono); overflow-x: hidden;
     padding: max(var(--gap), env(safe-area-inset-top)) var(--gap) max(40px, env(safe-area-inset-bottom));
@@ -106,7 +107,7 @@
     border-radius: 999px; padding: 0 22px; min-height: 48px; width: 100%; cursor: pointer; touch-action: manipulation;
     transition: opacity .2s, transform .2s var(--ease);
   }
-  [data-theme="dark"] button { color: #2c2568; }
+  [data-theme="dark"] button { color: #0f2747; }
   button:active { transform: scale(.985); }
   button.plain, [data-theme="dark"] button.plain { background: transparent; color: var(--text); border-color: var(--rule-md); font-weight: 400; }
   button.link, [data-theme="dark"] button.link { background: none; border: 0; color: var(--t-dim); width: auto; min-height: 44px; padding: 0; text-decoration: underline; text-underline-offset: 4px; font-weight: 400; }
@@ -163,7 +164,7 @@
     border-radius: 24px; padding: 13px 22px; font-size: 13.5px; background: var(--text); color: var(--base);
     box-shadow: 0 8px 30px rgba(0,0,0,.18);
   }
-  [data-theme="dark"] #bar { color: #2c2568; }
+  [data-theme="dark"] #bar { color: #0f2747; }
   #bar.show { display: block; }
   #bar.bad, [data-theme="dark"] #bar.bad { background: #a32a1c; color: #fff; }
   #practice { display: none; margin: 0; max-width: none; border: 0; border-radius: var(--rad); padding: 16px var(--pad); background: var(--surface); color: var(--t-dim); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; }

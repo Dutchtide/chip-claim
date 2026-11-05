@@ -89,11 +89,16 @@ function markAmount(now) {
   return 1 - (age - MARK_IN_MS - MARK_HOLD_MS) / MARK_IN_MS;
 }
 
-// A click or tap sends one ring of dots outward from where it landed. The rings
-// are shared: the tiles draw them, and so does every flower they pass through.
+// A click or tap is a drop in a pond: a few rings spread from where it landed,
+// one after the other, each fainter than the last, slowing and fading as they
+// widen. The rings are shared: the tiles draw them, every flower they cross
+// shows them, and the flowers bob as a ring passes under them.
 const pulses = []; // { x, y, born }
-const PULSE_MS = 650;
-const PULSE_REACH = 2.4; // how far a ring travels, as a multiple of the cursor's reach
+const RINGS_PER_DROP = 3;
+const RING_GAP_MS = 260; // time between one ring and the next
+const RING_MS = 1700; // how long one ring lives
+const PULSE_MS = RING_MS + RING_GAP_MS * (RINGS_PER_DROP - 1);
+const PULSE_REACH = 5.2; // how far a ring travels, as a multiple of the cursor's reach
 
 // How far from the cursor dots appear, in CSS pixels: taken from the main flower.
 function reachInPixels() {
@@ -106,15 +111,28 @@ function liveRings(now) {
   while (pulses.length && now - pulses[0].born > PULSE_MS) pulses.shift();
   if (!pulses.length) return [];
   const reach = reachInPixels();
-  return pulses.map((pulse) => {
-    const age = (now - pulse.born) / PULSE_MS; // 0 → 1
-    const eased = 1 - Math.pow(1 - age, 2);
-    return { x: pulse.x, y: pulse.y, extent: reach * PULSE_REACH, ring: eased * reach * PULSE_REACH, band: reach * 0.45, fade: 1 - age };
-  });
+  const rings = [];
+  for (const pulse of pulses) {
+    for (let k = 0; k < RINGS_PER_DROP; k++) {
+      const age = (now - pulse.born - k * RING_GAP_MS) / RING_MS; // 0 → 1
+      if (age <= 0 || age >= 1) continue;
+      const eased = 1 - Math.pow(1 - age, 2.2); // fast at first, then slowing, like water
+      rings.push({
+        x: pulse.x,
+        y: pulse.y,
+        extent: reach * PULSE_REACH,
+        ring: eased * reach * PULSE_REACH,
+        band: reach * (0.3 + 0.25 * age), // the ring broadens as it travels
+        fade: Math.pow(1 - age, 1.4) * Math.pow(0.62, k), // later rings are fainter
+      });
+    }
+  }
+  return rings;
 }
 
 // How strongly the rings light a point `distance(ring)` away; shared by tiles and flowers.
 const RING_DOT = 0.75;
+const BOB = 0.22; // how far a flower is pushed by a passing ring, in half-widths
 const ringGlow = (distance, ring) => Math.max(0, 1 - Math.abs(distance - ring.ring) / ring.band) * RING_DOT * ring.fade;
 
 /**
@@ -169,9 +187,6 @@ function startFlower(canvas, grid, tile = null) {
         targetY = (cursor.y / (far || 1)) * LEAN * pull;
       }
     }
-    lean.x += (targetX - lean.x) * 0.14;
-    lean.y += (targetY - lean.y) * 0.14;
-
     rings = [];
     if (pulses.length) {
       const box = canvas.getBoundingClientRect();
@@ -184,8 +199,17 @@ function startFlower(canvas, grid, tile = null) {
           band: ring.band / half,
           fade: ring.fade,
         }));
+        // Like a lily pad: pushed outward for a moment as each ring passes under the middle.
+        for (const ring of rings) {
+          const away = Math.hypot(ring.x, ring.y) || 1;
+          const lift = ringGlow(away, ring) * BOB;
+          targetX -= (ring.x / away) * lift;
+          targetY -= (ring.y / away) * lift;
+        }
       }
     }
+    lean.x += (targetX - lean.x) * 0.14;
+    lean.y += (targetY - lean.y) * 0.14;
   }
 
   // The dot at (x, y): the flower's, or for a few seconds the maker's mark.
