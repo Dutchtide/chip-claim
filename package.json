@@ -1,5 +1,5 @@
 {
-  "name": "seal-claim",
+  "name": "chip-claim",
   "version": "0.1.0",
   "description": "Claim an ARX HaLo chip's entry in the ERS registry and choose where it forwards, from a web page.",
   "license": "MIT",
