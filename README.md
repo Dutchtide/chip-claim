@@ -9,8 +9,10 @@ With the chip in your hand you can:
 
 No command line, no developer account. A phone, the chip, and a wallet.
 
+**Live page: <https://dutchtide.github.io/chip-claim/>** (free hosting on GitHub Pages; the code is this repository).
+
 > **Status: built and tested against ARX's real registry code on a private test
-> chain. Not yet tried with a physical chip.** The steps that still need a
+> chain. Barely tried with a physical chip.** The steps that still need a
 > person with a phone are listed under [Not yet checked](#not-yet-checked).
 
 ## Words used here
@@ -84,7 +86,7 @@ Open <http://localhost:4173/?practice>. Everything there is pretend: a copy of A
 
 ## Use it with a real chip
 
-The page has to be opened from a public `https://` address, because phones only allow chip reading on secure pages. It is a folder of plain files (`index.html`, `src/`, `vendor/`) with no server of its own, so any static web host works. **This has not been published anywhere yet.**
+Open <https://dutchtide.github.io/chip-claim/> on the phone or computer. It is a folder of plain files (`index.html`, `src/`, `vendor/`) with no server of its own, served by GitHub Pages straight from this repository; any static web host would do.
 
 Then:
 
